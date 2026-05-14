@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RED | Tarot</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Aref+Ruqaa&display=swap');
+        :root { --red: #bc0000; --dark-bg: #050505; --card-bg: #0a0a0a; --border: rgba(188, 0, 0, 0.3); --soft-white: #e0e0e0; }
+        body { background: var(--dark-bg); color: var(--soft-white); font-family: 'Amiri', serif; margin: 0; display: flex; justify-content: center; min-height: 100vh; }
+        .container { width: 85%; max-width: 450px; padding: 40px 20px; text-align: center; }
+        .screen { display: none; width: 100%; animation: fadeIn 0.8s ease-out forwards; }
+        .active { display: block; }
+        h1 { font-family: 'Aref Ruqaa', serif; color: var(--red); font-size: 2.5rem; margin-bottom: 40px; letter-spacing: 5px; text-shadow: 0 0 10px rgba(188, 0, 0, 0.2); }
+        .input-group { width: 100%; margin-bottom: 20px; text-align: right; }
+        label { display: block; margin-bottom: 10px; color: var(--red); font-size: 0.95rem; opacity: 0.9; }
+        input { width: 100%; padding: 16px; background: transparent; border: 1px solid var(--border); color: white; border-radius: 4px; text-align: center; outline: none; font-family: 'Amiri', serif; }
+        .btn { background: transparent; color: var(--red); border: 1px solid var(--red); padding: 14px 40px; cursor: pointer; width: 100%; font-family: 'Aref Ruqaa', serif; transition: 0.4s; font-size: 1.1rem; margin-top: 20px; }
+        .btn:hover { background: var(--red); color: white; }
+        .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; }
+        .opt-btn { background: var(--card-bg); border: 1px solid #151515; color: var(--soft-white); padding: 20px 10px; cursor: pointer; transition: 0.3s; font-family: 'Amiri', serif; font-size: 0.95rem; display: flex; align-items: center; justify-content: center; min-height: 60px; }
+        .opt-btn:hover { border-color: var(--red); color: var(--red); }
+        .card-row { display: flex; justify-content: space-between; margin-top: 30px; gap: 10px; }
+        .t-card { flex: 1; height: 160px; border: 1px solid var(--border); background: var(--card-bg); display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 0.8rem; border-radius: 2px; }
+        .analysis-box { background: transparent; padding: 25px; margin-top: 20px; text-align: justify; line-height: 2.2; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); font-size: 1.05rem; color: #ddd; white-space: pre-line; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div id="s1" class="screen active">
+        <h1>RED</h1>
+        <div class="input-group"><label>الاسم</label><input type="text" id="userName" placeholder="اكتب اسمك"></div>
+        <div class="input-group"><label>تاريخ الميلاد</label><input type="date" id="birthDate"></div>
+        <div class="input-group"><label>مكان الولادة</label><input type="text" id="birthCity" placeholder="المدينة"></div>
+        <button class="btn" onclick="nextScreen(1, 2)">دخـول</button>
+    </div>
+
+    <div id="s2" class="screen">
+        <h1>الـمسار</h1>
+        <div class="grid">
+            <button class="opt-btn" onclick="setDept('علاقات')">علاقات</button>
+            <button class="opt-btn" onclick="setDept('عمل')">عمل</button>
+            <button class="opt-btn" onclick="setDept('طاقة')">طاقة</button>
+            <button class="opt-btn" onclick="setDept('دراسة')">دراسة</button>
+            <button class="opt-btn" onclick="setDept('صحة')">صحة</button>
+            <button class="opt-btn" onclick="setDept('عام')">عام</button>
+        </div>
+    </div>
+
+    <div id="s3" class="screen">
+        <h1>التساؤل</h1>
+        <div id="subOptions" class="grid"></div>
+        <button class="btn" onclick="nextScreen(3, 2)" style="margin-top:30px; font-size: 0.8rem; padding: 10px;">عودة للمسارات</button>
+    </div>
+
+    <div id="s4" class="screen">
+        <h1>كشف الأوراق</h1>
+        <div class="card-row" id="cardsDisplay"></div>
+        <button id="nextBtn" class="btn" style="display:none;" onclick="generateDeepAnalysis()">كشف الرسالة</button>
+        <button id="drawBtn" class="btn" onclick="performDraw()">اسحب الأوراق</button>
+    </div>
+
+    <div id="s5" class="screen">
+        <h1>الرسالة</h1>
+        <div class="analysis-box" id="fullAnalysis"></div>
+        <button class="btn" onclick="location.reload()">بداية جديدة</button>
+    </div>
+</div>
+
+<script>
+    let userData = { name: '', city: '', dept: '', sub: '', drawnCards: [] };
+    
+    const tarotLibrary = {
+        "The Magician": { past: "امتلكتِ القوة للبداية.", present: "الأدوات بيدكِ الآن.", future: "تحقيق ملموس للطموح." },
+        "The High Priestess": { past: "سرية تامة أحاطت بكِ.", present: "صوتكِ الداخلي يرشدكِ.", future: "انكشاف حقيقة غائبة." },
+        "The Empress": { past: "وفرة ونمو سابق.", present: "طاقة أنوثة وجذب عالية.", future: "ازدهار ونتائج مثمرة." },
+        "The Lovers": { past: "خيار قلبي حاسم.", present: "انسجام عاطفي كبير.", future: "ارتباط أو قرار مصيري." },
+        "The Wheel of Fortune": { past: "تغيرات مفاجئة.", present: "الحظ يدور لصالحكِ.", future: "منعطف تاريخي سعيد." },
+        "The Star": { past: "أمل بعد تعب.", present: "تشافٍ وسلام داخلي.", future: "أمنية تتحقق قريباً." },
+        "The Sun": { past: "وضوح ونجاح.", present: "تألق وبداية مشرقة.", future: "فرحة كبرى وانتصار." },
+        "Justice": { past: "استرداد حق.", present: "توازن وإنصاف قدري.", future: "ترسيم أمور قانونية." }
+    };
+
+    const questions = {
+        'علاقات': ['مستقبل العلاقة', 'تجاوز الماضي', 'رسالة الشريك', 'فرص الزواج والارتباط', 'ترسيم العلاقة'],
+        'عمل': ['تطور مهني', 'تغيير المسار', 'الوفرة المالية', 'ترقية قادمة', 'فرصة عقد جديد'],
+        'طاقة': ['طاقة الجسد', 'نصيحة روحية', 'توازن الهالات', 'تحرر من عوائق', 'طاقة الجذب'],
+        'دراسة': ['النتائج القادمة', 'اختيار التخصص', 'فرص النجاح', 'منحة أو سفر للدراسة', 'تجاوز ضغوط العلم'],
+        'صحة': ['الحالة البدنية', 'تحسن صحي قادم', 'نصيحة وقائية', 'طاقة التشافي', 'توازن الغذاء والروح'],
+        'عام': ['رسالة اليوم', 'فرص غير متوقعة', 'تحذير خفي', 'تغيير مكان أو سفر', 'حدث سعيد قادم']
+    };
+
+    function nextScreen(hide, show) {
+        document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+        document.getElementById(`s${show}`).classList.add('active');
+        if(hide === 1) {
+            userData.name = document.getElementById('userName').value || "زائر";
+            userData.city = document.getElementById('birthCity').value || "موطنكِ";
+        }
+    }
+
+    function setDept(d) {
+        userData.dept = d;
+        const subBox = document.getElementById('subOptions');
+        subBox.innerHTML = '';
+        questions[d].forEach(q => {
+            subBox.innerHTML += `<button class="opt-btn" onclick="finalize('${q}')">${q}</button>`;
+        });
+        nextScreen(2, 3);
+    }
+
+    function finalize(q) { userData.sub = q; nextScreen(3, 4); }
+
+    function performDraw() {
+        const names = Object.keys(tarotLibrary);
+        let tempNames = [...names];
+        userData.drawnCards = [];
+        let htmlCards = '';
+        for(let i=0; i<3; i++) {
+            let idx = Math.floor(Math.random() * tempNames.length);
+            let name = tempNames.splice(idx, 1)[0];
+            userData.drawnCards.push(name);
+            htmlCards += `<div class="t-card"><b>${["الماضي", "الحاضر", "المستقبل"][i]}</b><br><br>${name}</div>`;
+        }
+        document.getElementById('cardsDisplay').innerHTML = htmlCards;
+        document.getElementById('drawBtn').style.display = 'none';
+        document.getElementById('nextBtn').style.display = 'block';
+    }
+
+    function generateDeepAnalysis() {
+        nextScreen(4, 5);
+        const [c1, c2, c3] = userData.drawnCards;
+        const final = `مرحباً بكِ يا ${userData.name}.
+قراءة RED لمسارك من ${userData.city} بخصوص [${userData.sub}] تكشف:
+
+● في الماضي (بطاقة ${c1}): ${tarotLibrary[c1].past}
+
+● حالياً (بطاقة ${c2}): بخصوص مسار الـ ${userData.dept}، فإن ${tarotLibrary[c2].present}
+
+● المستقبل (بطاقة ${c3}): نرى أن ${tarotLibrary[c3].future}
+
+نصيحة RED: طاقتكِ الآن مهيأة لاستقبال ${userData.sub === 'فرص الزواج والارتباط' ? 'ترتيبات قدرية جديدة' : 'تغييرات إيجابية'}، استمري في الثقة بحدسكِ.`;
+        document.getElementById('fullAnalysis').innerText = final;
+    }
+</script>
+</body>
+</html>
